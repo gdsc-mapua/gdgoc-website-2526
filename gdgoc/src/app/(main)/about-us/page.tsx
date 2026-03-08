@@ -4,9 +4,9 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 
 const carouselImages = [
-  "/globe.svg",
-  "/window.svg",
-  "/file.svg",
+  "https://drive.google.com/uc?export=download&id=1D3yDLtC-Lu8BITDMFt_s4S2i1T-xyYvW",
+  "https://drive.google.com/uc?export=download&id=1uSlEy-KkGOJWLx0csZz470h-iMalTJwf",
+  "https://drive.google.com/uc?export=download&id=1q0e9BIAsrQ_evRZQbOFhgp55Y_0SyaNP",
 ];
 
 // separate component for individual goal card to isolate state
@@ -153,7 +153,7 @@ export default function AboutPage() {
         <div className="flex flex-col lg:flex-row items-center gap-8 bg-blue-50 border-3 border-black rounded-3xl p-8">
           <div className="lg:w-1/2">
             <Image
-              src="/group-photo.jpg"
+              src="https://drive.google.com/uc?export=download&id=1c-ppv6-q4uNfJCfeh1M7HBeWfocF75Su"
               alt="GDG members"
               width={600}
               height={400}
@@ -215,6 +215,8 @@ export default function AboutPage() {
           })}
         </div>
       </div>
+
+
     </div>
   );
 }

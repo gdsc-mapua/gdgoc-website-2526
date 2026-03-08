@@ -1,6 +1,6 @@
 "use client";
 import { supabase } from "../../utils/supabase/client";
-import "../styles/login.css";
+import "../../styles/login.css";
 
 export default function SignUpPage() {
 
