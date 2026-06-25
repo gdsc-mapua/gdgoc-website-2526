@@ -36,11 +36,11 @@ export default function LoginPage() {
 
 
     return(
-  <div className="flex items-center justify-center min-h-screen bg-gray-100">
-  <div className="relative w-[590px] h-[596px] bg-white rounded-[35px] border-5 border-black p-8">
+  <div className="flex items-center justify-center min-h-screen bg-gray-100 p-4">
+  <div className="relative w-full max-w-[590px] min-h-[596px] bg-white rounded-[35px] border-5 border-black p-4 sm:p-8 flex flex-col justify-center">
 
   {/* SVG background with margin inside */}
-  <div className="absolute inset-4"> {/* inset-4 = margin around SVG */}
+  <div className="absolute inset-4 hidden sm:block"> {/* inset-4 = margin around SVG */}
     <svg
       className="w-full h-full"
       viewBox="0 0 511 525"
@@ -95,7 +95,7 @@ export default function LoginPage() {
     </form>
 
     <div className="mt-6 text-center text-sm">
-      <span className="text-gray-500">Don't have an account? </span>
+      <span className="text-gray-500">Don&apos;t have an account? </span>
       <a
         href="/sign-up"
         className="text-blue-600 font-medium hover:underline"

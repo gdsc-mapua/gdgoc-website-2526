@@ -28,8 +28,39 @@ export default function SignUpPage() {
         return;
       }
 
+      if (password.length < 8) {
+        setError("Password must be at least 8 characters long");
+        setLoading(false);
+        return;
+      }
+
+      // Require at least one letter and one digit for stronger passwords
+      if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+        setError("Password must contain at least one letter and one number");
+        setLoading(false);
+        return;
+      }
+
+      if (firstName.trim().length === 0 || lastName.trim().length === 0) {
+        setError("First and last name are required");
+        setLoading(false);
+        return;
+      }
+
+      if (firstName.length > 50 || lastName.length > 50) {
+        setError("Name must be 50 characters or less");
+        setLoading(false);
+        return;
+      }
+
+      if (!/^\d{5}$/.test(gdgId)) {
+        setError("GDG-ID must be a 5-digit number (e.g. 25001)");
+        setLoading(false);
+        return;
+      }
+
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
+        email: email.trim(),
         password,
       });
       
@@ -46,23 +77,25 @@ export default function SignUpPage() {
         return;
       }
 
-      const { error: dbError } = await supabase
-        .from("Users")
-        .insert({
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           user_id: user.id,
           first_name: firstName,
           last_name: lastName,
           gdg_id: gdgId,
           email: email,
           campus: campus,
-          is_admin: false,
-        });
+        }),
+      });
 
-        if (dbError) {
-          setError(dbError.message);
-          setLoading(false);
-          return;
-        }
+      if (!res.ok) {
+        const { error: dbError } = await res.json();
+        setError(dbError || "Failed to create user profile");
+        setLoading(false);
+        return;
+      }
         
       router.refresh();
       router.push("/login");
@@ -72,11 +105,11 @@ export default function SignUpPage() {
 
 
 return(
-  <div className="flex items-center justify-center min-h-screen bg-gray-100">
-  <div className="relative w-[578px] h-[660px] bg-white rounded-[50px] border-5 border-black p-8">
+  <div className="flex items-center justify-center min-h-screen bg-gray-100 p-4 pt-24 pb-20">
+  <div className="relative w-full max-w-[578px] min-h-[660px] bg-white rounded-[35px] border-5 border-black p-4 sm:p-8 flex flex-col justify-center">
 
   {/* SVG background with margin inside */}
-  <div className="absolute inset-4"> {/* inset-4 = margin around SVG */}
+  <div className="absolute inset-4 hidden sm:block"> {/* inset-4 = margin around SVG */}
     <svg
       className="absolute inset-0 w-full h-full"
       viewBox="0 0 499 614"
@@ -98,12 +131,13 @@ return(
 
     <form onSubmit={handleSignUp} className="space-y-2">
 
-    <div className="w-full flex space-x-3 mt-10">
+    <div className="w-full flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3 mt-10">
 
     
       <input
         type="text"
         required
+        maxLength={50}
         className="w-full flex-1 px-4 py-2 border-5 border-black rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white placeholder-gray-500 text-black"
         placeholder="First Name"
         value={firstName}
@@ -113,6 +147,7 @@ return(
       <input
         type="text"
         required
+        maxLength={50}
         className="w-full flex-1 px-4 py-2 border-5 border-black rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white placeholder-gray-500 text-black"
         placeholder="Last Name"
         value={lastName}
@@ -122,6 +157,7 @@ return(
       <input
         type="number"
         required
+        maxLength={5}
         className="w-full mt-1 px-4 py-2 border-5 border-black rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white placeholder-gray-500 text-black no-spinner"
         placeholder="GDG-ID (e.g. 25001)"
         value={gdgId}
@@ -154,6 +190,7 @@ return(
       <input
         type="password"
         required
+        maxLength={128}
         className="w-full mt-1 px-4 py-2 border-5 border-black rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white placeholder-gray-500 text-black"
         placeholder="Password"
         value={password}
@@ -163,6 +200,7 @@ return(
       <input
         type="password"
         required
+        maxLength={128}
         className="w-full mt-1 px-4 py-2 border-5 border-black rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white placeholder-gray-500 text-black"
         placeholder="Confirm Password"
         value={confirmPassword}

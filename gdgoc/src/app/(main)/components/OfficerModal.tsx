@@ -22,7 +22,6 @@ interface OfficerModalProps {
 }
 
 export default function OfficerModal({ isOpen, onClose, onRefresh, existingOfficer }: OfficerModalProps) {
-  // Pre-fill the form if we are editing, otherwise start blank
   const [formData, setFormData] = useState<Officer>(
     existingOfficer || {
       first_name: "", last_name: "", middle_initial: "", suffix: "", position: "", department: "", image: ""
@@ -32,7 +31,6 @@ export default function OfficerModal({ isOpen, onClose, onRefresh, existingOffic
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // ADD THIS NEW USE-EFFECT BLOCK:
   useEffect(() => {
     if (isOpen) {
       setFormData(
@@ -40,7 +38,7 @@ export default function OfficerModal({ isOpen, onClose, onRefresh, existingOffic
           first_name: "", last_name: "", middle_initial: "", suffix: "", position: "", department: "", image: ""
         }
       );
-      setImageFile(null); // Clears out any file selected from a previous edit
+      setImageFile(null);
     }
   }, [isOpen, existingOfficer]);
 
@@ -52,7 +50,23 @@ export default function OfficerModal({ isOpen, onClose, onRefresh, existingOffic
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setImageFile(e.target.files[0]);
+      const file = e.target.files[0];
+      const maxSizeBytes = 5 * 1024 * 1024;
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      
+      if (!allowedTypes.includes(file.type)) {
+        alert('Only JPEG, PNG, WebP, and GIF images are allowed.');
+        e.target.value = '';
+        return;
+      }
+      
+      if (file.size > maxSizeBytes) {
+        alert('Image must be smaller than 5MB.');
+        e.target.value = '';
+        return;
+      }
+      
+      setImageFile(file);
     }
   };
 
@@ -64,10 +78,10 @@ export default function OfficerModal({ isOpen, onClose, onRefresh, existingOffic
 
     if (imageFile) {
       const fileExt = imageFile.name.split('.').pop();
-      const fileName = `${Date.now()}.${fileExt}`; // Create a unique filename
+      const fileName = `${crypto.randomUUID()}.${fileExt}`;
       
       const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('officer-photos') // Make sure this bucket exists in your Supabase!
+        .from('officer-photos')
         .upload(`public/${fileName}`, imageFile);
 
       if (uploadError) {
@@ -76,7 +90,6 @@ export default function OfficerModal({ isOpen, onClose, onRefresh, existingOffic
         return;
       }
 
-      // Get the public URL of the uploaded image
       const { data: publicUrlData } = supabase.storage
         .from('officer-photos')
         .getPublicUrl(`public/${fileName}`);
@@ -84,18 +97,15 @@ export default function OfficerModal({ isOpen, onClose, onRefresh, existingOffic
       finalImageUrl = publicUrlData.publicUrl;
     }
 
-    // Save the text data database
     const officerPayload = { ...formData, image: finalImageUrl };
 
     if (existingOfficer?.officer_id) {
-      // UPDATE existing officer
       const { error } = await supabase
         .from('Officers')
         .update(officerPayload)
         .eq('officer_id', existingOfficer.officer_id);
       if (error) alert(error.message);
     } else {
-      // INSERT new officer
       const { error } = await supabase
         .from('Officers')
         .insert([officerPayload]);
@@ -103,14 +113,13 @@ export default function OfficerModal({ isOpen, onClose, onRefresh, existingOffic
     }
 
     setLoading(false);
-    onRefresh(); // Tell the main page to fetch the fresh data
-    onClose();   // Close the modal
+    onRefresh();
+    onClose();
   };
 
   const handleDelete = async () => {
     if (!existingOfficer?.officer_id) return;
     
-    // Add a safety check so you don't delete someone by accident
     const confirmDelete = window.confirm(`Are you sure you want to remove ${existingOfficer.first_name}?`);
     if (!confirmDelete) return;
 
@@ -123,27 +132,26 @@ export default function OfficerModal({ isOpen, onClose, onRefresh, existingOffic
     if (error) alert("Error deleting: " + error.message);
     
     setLoading(false);
-    onRefresh(); // Refresh the page data
-    onClose();   // Close the modal
+    onRefresh();
+    onClose();
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center">
-      <div className="bg-white p-8 rounded-[30px] border-4 border-black w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <h2 className="text-3xl font-bold mb-6">
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center p-4">
+      <div className="bg-white p-6 sm:p-8 rounded-[30px] border-4 border-black w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <h2 className="text-2xl sm:text-3xl font-bold mb-6">
           {existingOfficer ? "Edit Officer" : "Add New Officer"}
         </h2>
         
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Grouping the name fields */}
-          <div className="grid grid-cols-2 gap-4">
-            <input type="text" name="first_name" placeholder="First Name" required value={formData.first_name} onChange={handleChange} className="border-2 border-black p-2 rounded-lg" />
-            <input type="text" name="last_name" placeholder="Last Name" required value={formData.last_name} onChange={handleChange} className="border-2 border-black p-2 rounded-lg" />
-            <input type="text" name="middle_initial" placeholder="M.I." value={formData.middle_initial} onChange={handleChange} className="border-2 border-black p-2 rounded-lg" />
-            <input type="text" name="suffix" placeholder="Suffix (e.g. Jr.)" value={formData.suffix} onChange={handleChange} className="border-2 border-black p-2 rounded-lg" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="text" name="first_name" placeholder="First Name" required maxLength={50} value={formData.first_name} onChange={handleChange} className="border-2 border-black p-2 rounded-lg w-full" />
+            <input type="text" name="last_name" placeholder="Last Name" required maxLength={50} value={formData.last_name} onChange={handleChange} className="border-2 border-black p-2 rounded-lg w-full" />
+            <input type="text" name="middle_initial" placeholder="M.I." maxLength={5} value={formData.middle_initial} onChange={handleChange} className="border-2 border-black p-2 rounded-lg w-full" />
+            <input type="text" name="suffix" placeholder="Suffix (e.g. Jr.)" maxLength={10} value={formData.suffix} onChange={handleChange} className="border-2 border-black p-2 rounded-lg w-full" />
           </div>
 
-          <input type="text" name="position" placeholder="Position (e.g. Creatives Head)" required value={formData.position} onChange={handleChange} className="w-full border-2 border-black p-2 rounded-lg" />
+          <input type="text" name="position" placeholder="Position (e.g. Creatives Head)" required maxLength={100} value={formData.position} onChange={handleChange} className="w-full border-2 border-black p-2 rounded-lg" />
           
           <select name="department" required value={formData.department} onChange={handleChange} className="w-full border-2 border-black p-2 rounded-lg">
             <option value="">Select Department...</option>
@@ -156,22 +164,21 @@ export default function OfficerModal({ isOpen, onClose, onRefresh, existingOffic
 
           <div>
             <label className="block font-bold mb-2">Upload Photo:</label>
-            <input type="file" accept="image/*" onChange={handleFileChange} className="w-full" />
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleFileChange} className="w-full" />
           </div>
 
-          <div className="flex justify-between items-center mt-8">
-            {/* DELETE BUTTON*/}
+          <div className="flex flex-col sm:flex-row justify-between items-center mt-8 gap-4 sm:gap-0">
             {existingOfficer ? (
-              <button type="button" onClick={handleDelete} className="px-6 py-2 bg-red-500 text-white border-2 border-black rounded-lg font-bold hover:bg-red-600">
+              <button type="button" onClick={handleDelete} className="w-full sm:w-auto px-6 py-2 bg-red-500 text-white border-2 border-black rounded-lg font-bold hover:bg-red-600">
                 Delete
               </button>
             ) : (
-              <div></div> // Empty div to keep the flex spacing correct if no delete button
+              <div className="hidden sm:block"></div>
             )}
 
-            <div className="flex gap-4">
-              <button type="button" onClick={onClose} className="px-6 py-2 border-2 border-black rounded-lg hover:bg-gray-200">Cancel</button>
-              <button type="submit" disabled={loading} className="px-6 py-2 bg-blue-500 text-white border-2 border-black rounded-lg font-bold">
+            <div className="flex gap-4 w-full sm:w-auto">
+              <button type="button" onClick={onClose} className="flex-1 sm:flex-none px-6 py-2 border-2 border-black rounded-lg hover:bg-gray-200">Cancel</button>
+              <button type="submit" disabled={loading} className="flex-1 sm:flex-none px-6 py-2 bg-blue-500 text-white border-2 border-black rounded-lg font-bold">
                 {loading ? "Saving..." : "Save"}
               </button>
             </div>
